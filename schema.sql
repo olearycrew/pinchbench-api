@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS tokens (
   claim_expires_at TEXT,
   claimed_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  last_used_at TEXT
+  last_used_at TEXT,
+  is_official INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS token_registration_limits (
