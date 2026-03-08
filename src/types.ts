@@ -58,6 +58,18 @@ export type LeaderboardEntry = {
   best_submission_id: string;
 };
 
+export type Token = {
+  id: string;
+  user_id: string | null;
+  token_hash: string;
+  claim_code: string | null;
+  claim_expires_at: string | null;
+  claimed_at: string | null;
+  created_at: string;
+  last_used_at: string | null;
+  is_official: number; // 0 or 1
+};
+
 export type SubmissionRow = {
   id: string;
   model: string;

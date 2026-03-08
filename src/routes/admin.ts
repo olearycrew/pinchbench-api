@@ -254,6 +254,7 @@ admin.get("/api/tokens", async (c) => {
           t.last_used_at,
           t.claim_code,
           t.claimed_at,
+          t.is_official,
           (SELECT COUNT(*) FROM submissions s WHERE s.token_id = t.id) as submission_count
         FROM tokens t
         ORDER BY t.created_at DESC
@@ -266,6 +267,7 @@ admin.get("/api/tokens", async (c) => {
         last_used_at: string | null;
         claim_code: string | null;
         claimed_at: string | null;
+        is_official: number;
         submission_count: number;
       }>(),
     c.env.prod_pinchbench
@@ -358,6 +360,40 @@ admin.post("/api/tokens/:id/unconfirm", async (c) => {
     user?.email ?? "unknown",
     "unconfirm_token",
     { token_id: id },
+  );
+
+  return c.json({ success: true });
+});
+
+/**
+ * POST /admin/api/tokens/:id/set-official
+ * Set or clear the is_official flag on a token
+ */
+admin.post("/api/tokens/:id/set-official", async (c) => {
+  const id = c.req.param("id");
+  const user = getAdminUser(c);
+  const body = await c.req.json<{ is_official: boolean }>();
+
+  // Verify token exists
+  const existing = await c.env.prod_pinchbench
+    .prepare("SELECT id FROM tokens WHERE id = ?")
+    .bind(id)
+    .first<{ id: string }>();
+
+  if (!existing) {
+    return c.json({ error: "Token not found" }, 404);
+  }
+
+  await c.env.prod_pinchbench
+    .prepare("UPDATE tokens SET is_official = ? WHERE id = ?")
+    .bind(body.is_official ? 1 : 0, id)
+    .run();
+
+  await logAdminAction(
+    c.env.prod_pinchbench,
+    user?.email ?? "unknown",
+    "set_official_token",
+    { token_id: id, is_official: body.is_official },
   );
 
   return c.json({ success: true });

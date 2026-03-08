@@ -454,7 +454,8 @@ export const adminHTML = `<!DOCTYPE html>
       created_at: t => new Date(t.created_at),
       last_used_at: t => t.last_used_at ? new Date(t.last_used_at) : null,
       submission_count: t => t.submission_count,
-      status: t => t.claimed_at ? 'a_claimed' : (t.claim_code ? 'b_pending' : 'c_unclaimed')
+      status: t => t.claimed_at ? 'a_claimed' : (t.claim_code ? 'b_pending' : 'c_unclaimed'),
+      is_official: t => t.is_official ? 1 : 0
     };
 
     function sortTokens(column) {
@@ -522,6 +523,7 @@ export const adminHTML = `<!DOCTYPE html>
       html += '<th class="' + sortClass('last_used_at') + '" onclick="sortTokens(\\'last_used_at\\')">Last Used</th>';
       html += '<th class="' + sortClass('submission_count') + '" onclick="sortTokens(\\'submission_count\\')">Submissions</th>';
       html += '<th class="' + sortClass('status') + '" onclick="sortTokens(\\'status\\')">Status</th>';
+      html += '<th class="' + sortClass('is_official') + '" onclick="sortTokens(\\'is_official\\')">Official</th>';
       html += '<th>Actions</th>';
       html += '</tr></thead><tbody>';
       
@@ -529,12 +531,16 @@ export const adminHTML = `<!DOCTYPE html>
         const status = t.claimed_at 
           ? '<span class="badge badge-green">Claimed</span>' 
           : (t.claim_code ? '<span class="badge badge-gray">Pending</span>' : '<span class="badge badge-gray">Unclaimed</span>');
+        const officialBadge = t.is_official
+          ? '<span class="badge badge-green">&#10003; Official</span>'
+          : '<span class="badge badge-gray">-</span>';
         html += '<tr>';
         html += '<td class="mono">' + t.id.slice(0, 8) + '...</td>';
         html += '<td>' + new Date(t.created_at).toLocaleDateString() + '</td>';
         html += '<td>' + (t.last_used_at ? new Date(t.last_used_at).toLocaleDateString() : '-') + '</td>';
         html += '<td>' + t.submission_count + '</td>';
         html += '<td>' + status + '</td>';
+        html += '<td>' + officialBadge + ' <button class="btn btn-secondary" onclick="setOfficial(\\'' + t.id + '\\', ' + !t.is_official + ')">' + (t.is_official ? 'Unmark' : 'Mark Official') + '</button></td>';
         html += '<td>';
         html += '<button class="btn btn-copy" id="copy-btn-' + t.id.slice(0, 8) + '" onclick="copyToken(\\'' + t.id + '\\', this)">Copy</button> ';
         if (!t.claimed_at) {
@@ -608,6 +614,19 @@ export const adminHTML = `<!DOCTYPE html>
       try {
         await api('/tokens/' + id + '/unconfirm', { method: 'POST' });
         showAlert('Token unconfirmed');
+        loadTokens(currentTokensPage);
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    async function setOfficial(id, isOfficial) {
+      try {
+        await api('/tokens/' + id + '/set-official', {
+          method: 'POST',
+          body: JSON.stringify({ is_official: isOfficial })
+        });
+        showAlert('Token ' + id + ' is now ' + (isOfficial ? 'official' : 'not official'));
         loadTokens(currentTokensPage);
       } catch (err) {
         showAlert(err.message, 'error');
